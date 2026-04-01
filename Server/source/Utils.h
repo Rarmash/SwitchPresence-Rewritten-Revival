@@ -13,4 +13,5 @@
 namespace Utils
 {
 const char *getAppName(u64 programId);
+void logLine(const char *fmt, ...);
 } // namespace Utils

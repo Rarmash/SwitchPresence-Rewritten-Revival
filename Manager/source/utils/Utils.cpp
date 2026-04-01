@@ -2,6 +2,35 @@
 
 namespace Utils
 {
+namespace
+{
+PadState g_pad;
+bool g_padInitialized = false;
+
+void ensurePadInitialized()
+{
+    if (!g_padInitialized)
+    {
+        padInitializeDefault(&g_pad);
+        g_padInitialized = true;
+    }
+}
+
+size_t getJpegSize(const u8 *data, size_t maxSize)
+{
+    if (maxSize < 4 || data[0] != 0xFF || data[1] != 0xD8)
+        return 0;
+
+    for (size_t i = 2; i < maxSize; i++)
+    {
+        if (data[i - 1] == 0xFF && data[i] == 0xD9)
+            return i + 1;
+    }
+
+    return 0;
+}
+} // namespace
+
 void printItems(const std::vector<std::string> &items, std::string menuTitle, int selection)
 {
     printf(CONSOLE_MAGENTA "\x1b[0;%dH%s\n", (40 - ((int)menuTitle.size() / 2)), menuTitle.c_str());
@@ -70,23 +99,22 @@ Result DumpIcons()
                     return rc;
             }
 
-            gdImagePtr in = gdImageCreateFromJpegPtr(sizeof(appControlData->icon), appControlData->icon);
-            if (!in)
+            const size_t iconSize = getJpegSize(appControlData->icon, sizeof(appControlData->icon));
+            if (iconSize == 0)
             {
+                delete appControlData;
                 return (MAKERESULT(417, 0));
             }
-            gdImageSetInterpolationMethod(in, GD_BILINEAR_FIXED);
-            gdImagePtr out = gdImageScale(in, 512, 512);
-            if (!out)
+
+            FILE *file = fopen(ss.str().c_str(), "wb");
+            if (!file)
             {
+                delete appControlData;
                 return (MAKERESULT(417, 1));
             }
-            FILE *file = fopen(ss.str().c_str(), "wb");
-            gdImageJpeg(out, file, 100);
-            fclose(file);
 
-            gdImageDestroy(in);
-            gdImageDestroy(out);
+            fwrite(appControlData->icon, 1, iconSize, file);
+            fclose(file);
             delete appControlData;
         }
     }
@@ -110,11 +138,8 @@ Result getAppControlData(u64 programId, NsApplicationControlData *appControlData
 
 u64 GetControllerInputs()
 {
-    hidScanInput();
-    u64 kDown = 0;
-    for (u8 controller = 0; controller < 10; controller++)
-        kDown |= hidKeysDown(static_cast<HidControllerID>(controller));
-
-    return kDown;
+    ensurePadInitialized();
+    padUpdate(&g_pad);
+    return padGetButtonsDown(&g_pad);
 }
 } // namespace Utils

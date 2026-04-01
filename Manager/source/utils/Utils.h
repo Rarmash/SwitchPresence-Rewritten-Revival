@@ -5,7 +5,6 @@
 #include <sstream>
 #include <filesystem>
 #include <sys/stat.h>
-#include <gd.h>
 #include <vector>
 
 #define center(p, c) ((p - c) / 2)

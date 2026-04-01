@@ -14,10 +14,10 @@ void MainMenu::enter()
 
 void MainMenu::calc(StateMachine *stateMachine, u64 inputs)
 {
-    if (inputs & KEY_UP)
+    if (inputs & HidNpadButton_AnyUp)
         selection--;
 
-    if (inputs & KEY_DOWN)
+    if (inputs & HidNpadButton_AnyDown)
         selection++;
 
     // check for under/overflow
@@ -28,7 +28,7 @@ void MainMenu::calc(StateMachine *stateMachine, u64 inputs)
         selection = 0;
     Utils::printItems(MainMenuItems, "Main Menu", selection);
 
-    if (inputs & KEY_A)
+    if (inputs & HidNpadButton_A)
         switch (selection)
         {
         case 0:
